@@ -167,65 +167,68 @@ export const FoodLibraryTab: React.FC<FoodLibraryTabProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Header matching Page 2 */}
-      <View style={styles.header}>
-        <View style={{ flex: 1, minWidth: 0, marginRight: 10 }}>
-          <Text style={styles.title}>Food Library</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {foods.length} items · Indian staples & fitness foods
-          </Text>
+      {/* Sticky Top Header Section with rounded bottom corners */}
+      <View style={styles.stickyHeaderSection}>
+        {/* Header matching Page 2 */}
+        <View style={styles.header}>
+          <View style={{ flex: 1, minWidth: 0, marginRight: 10 }}>
+            <Text style={styles.title}>Food Library</Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {foods.length} items · Indian staples & fitness foods
+            </Text>
+          </View>
+
+          <Pressable style={styles.addBtn} onPress={openAddModal}>
+            <Ionicons name="add" size={18} color="#FFFFFF" />
+            <Text style={styles.addBtnText}>Add Food</Text>
+          </Pressable>
         </View>
 
-        <Pressable style={styles.addBtn} onPress={openAddModal}>
-          <Ionicons name="add" size={18} color="#FFFFFF" />
-          <Text style={styles.addBtnText}>Add Food</Text>
-        </Pressable>
-      </View>
+        {/* Search Bar matching Page 2 */}
+        <View style={styles.searchBar}>
+          <Ionicons name="search-outline" size={20} color="#94A3B8" />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search healthy food, dal, paneer..."
+            placeholderTextColor="#94A3B8"
+            style={styles.searchInput}
+          />
+          {search.length > 0 && (
+            <Pressable onPress={() => setSearch('')}>
+              <Ionicons name="close-circle" size={18} color="#94A3B8" />
+            </Pressable>
+          )}
+        </View>
 
-      {/* Search Bar matching Page 2 */}
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color="#94A3B8" />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search healthy food, dal, paneer..."
-          placeholderTextColor="#94A3B8"
-          style={styles.searchInput}
-        />
-        {search.length > 0 && (
-          <Pressable onPress={() => setSearch('')}>
-            <Ionicons name="close-circle" size={18} color="#94A3B8" />
-          </Pressable>
-        )}
-      </View>
-
-      {/* Horizontal Category Pills */}
-      <View style={styles.categoriesWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoriesScroll}
-        >
-          {CATEGORIES.map(cat => {
-            const isSelected = activeCategory === cat;
-            return (
-              <Pressable
-                key={cat}
-                onPress={() => setActiveCategory(cat)}
-                style={[styles.categoryPill, isSelected && styles.categoryPillActive]}
-              >
-                <Text
-                  style={[
-                    styles.categoryPillText,
-                    isSelected && styles.categoryPillTextActive,
-                  ]}
+        {/* Horizontal Category Pills */}
+        <View style={styles.categoriesWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoriesScroll}
+          >
+            {CATEGORIES.map(cat => {
+              const isSelected = activeCategory === cat;
+              return (
+                <Pressable
+                  key={cat}
+                  onPress={() => setActiveCategory(cat)}
+                  style={[styles.categoryPill, isSelected && styles.categoryPillActive]}
                 >
-                  {cat}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.categoryPillText,
+                      isSelected && styles.categoryPillTextActive,
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
 
       {/* Foods List */}
@@ -443,31 +446,38 @@ export const FoodLibraryTab: React.FC<FoodLibraryTabProps> = ({
         </View>
       </Modal>
 
-      {/* Quick Log Modal */}
+      {/* Quick Log Modal (Consistent polished popup) */}
       <Modal visible={logModal} transparent animationType="fade" onRequestClose={() => setLogModal(false)}>
-        <View style={styles.modalBackdrop}>
+        <View style={styles.popupBackdropCenter}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setLogModal(false)} />
           <View style={styles.logDialogCard}>
             <View style={styles.dialogHeader}>
-              <Text style={styles.dialogTitle}>Log to Daily Tracker</Text>
-              <Pressable onPress={() => setLogModal(false)}>
-                <Ionicons name="close" size={22} color={Colors.ink} />
+              <View style={styles.popupHeaderIcon}>
+                <Ionicons name="nutrition" size={18} color={Colors.primary} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.dialogTitle} numberOfLines={1}>Log to Daily Tracker</Text>
+                <Text style={styles.dialogSub} numberOfLines={1}>Quick log to today's diary</Text>
+              </View>
+              <Pressable onPress={() => setLogModal(false)} hitSlop={8} style={styles.popupCloseBtn}>
+                <Ionicons name="close" size={18} color={Colors.inkSecondary} />
               </Pressable>
             </View>
 
             {selectedFood && (
               <View style={styles.dialogContent}>
-                <Text style={styles.dialogFoodName}>{selectedFood.name}</Text>
-                <Text style={styles.dialogFoodServing}>
+                <Text style={styles.dialogFoodName} numberOfLines={1}>{selectedFood.name}</Text>
+                <Text style={styles.dialogFoodServing} numberOfLines={1}>
                   Standard: {selectedFood.serving} ({selectedFood.protein}g protein, {selectedFood.calories} kcal)
                 </Text>
 
                 <Text style={styles.dialogLabel}>Meal Category</Text>
                 <View style={styles.mealTypeRow}>
                   {[
-                    { id: 'breakfast', label: 'Breakfast' },
-                    { id: 'lunch', label: 'Lunch' },
-                    { id: 'dinner', label: 'Dinner' },
-                    { id: 'snack', label: 'Snack' },
+                    { id: 'breakfast', label: 'Breakfast', icon: 'sunny-outline' },
+                    { id: 'lunch', label: 'Lunch', icon: 'restaurant-outline' },
+                    { id: 'dinner', label: 'Dinner', icon: 'moon-outline' },
+                    { id: 'snack', label: 'Snack', icon: 'cafe-outline' },
                   ].map(m => (
                     <Pressable
                       key={m.id}
@@ -477,6 +487,11 @@ export const FoodLibraryTab: React.FC<FoodLibraryTabProps> = ({
                         logMealType === m.id && styles.mealTypeBtnActive,
                       ]}
                     >
+                      <Ionicons
+                        name={m.icon as any}
+                        size={15}
+                        color={logMealType === m.id ? Colors.primaryDark : Colors.muted}
+                      />
                       <Text
                         style={[
                           styles.mealTypeBtnText,
@@ -497,6 +512,7 @@ export const FoodLibraryTab: React.FC<FoodLibraryTabProps> = ({
                       const cur = parseFloat(logQuantity) || 1;
                       setLogQuantity(String(Math.max(0.25, Math.round((cur - 0.25) * 100) / 100)));
                     }}
+                    hitSlop={6}
                   >
                     <Ionicons name="remove" size={18} color={Colors.ink} />
                   </Pressable>
@@ -514,6 +530,7 @@ export const FoodLibraryTab: React.FC<FoodLibraryTabProps> = ({
                       const cur = parseFloat(logQuantity) || 1;
                       setLogQuantity(String(Math.round((cur + 0.25) * 100) / 100));
                     }}
+                    hitSlop={6}
                   >
                     <Ionicons name="add" size={18} color={Colors.ink} />
                   </Pressable>
@@ -527,9 +544,14 @@ export const FoodLibraryTab: React.FC<FoodLibraryTabProps> = ({
                   </Text>
                 </View>
 
-                <Pressable style={styles.confirmLogBtn} onPress={handleConfirmLog}>
-                  <Text style={styles.confirmLogBtnText}>Confirm Log Entry</Text>
-                </Pressable>
+                <View style={styles.dialogActionBtns}>
+                  <Pressable style={styles.dialogCancelBtn} onPress={() => setLogModal(false)}>
+                    <Text style={styles.dialogCancelText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable style={styles.confirmLogBtn} onPress={handleConfirmLog}>
+                    <Text style={styles.confirmLogBtnText}>Confirm Log Entry</Text>
+                  </Pressable>
+                </View>
               </View>
             )}
           </View>
@@ -543,6 +565,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 18,
+  },
+  stickyHeaderSection: {
+    backgroundColor: Colors.bg,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    paddingBottom: 4,
+    zIndex: 10,
   },
   header: {
     flexDirection: 'row',
@@ -831,25 +860,55 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
+  popupBackdropCenter: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 18, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
   logDialogCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 22,
-    width: '90%',
+    width: '100%',
     maxWidth: 360,
-    alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: '#E6EAE4',
     ...Shadows.floating,
+    gap: 10,
   },
   dialogHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 10,
+    marginBottom: 4,
+  },
+  popupHeaderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  popupCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#F3F5F1',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dialogTitle: {
     fontSize: 17,
     fontWeight: '800',
     color: Colors.ink,
+    letterSpacing: -0.3,
+  },
+  dialogSub: {
+    fontSize: 11,
+    color: Colors.muted,
   },
   dialogContent: {
     gap: 10,
@@ -866,8 +925,8 @@ const styles = StyleSheet.create({
   dialogLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.ink,
-    marginTop: 6,
+    color: Colors.inkSecondary,
+    marginTop: 4,
   },
   mealTypeRow: {
     flexDirection: 'row',
@@ -875,10 +934,13 @@ const styles = StyleSheet.create({
   },
   mealTypeBtn: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 4,
+    borderRadius: 12,
     backgroundColor: '#F8FAF8',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
     borderWidth: 1,
     borderColor: '#E6EBE4',
   },
@@ -911,7 +973,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepInput: {
-    width: 70,
+    width: 72,
     height: 38,
     backgroundColor: '#F8FAF8',
     borderWidth: 1,
@@ -924,7 +986,8 @@ const styles = StyleSheet.create({
   },
   liveCalculated: {
     backgroundColor: '#F0FBF5',
-    padding: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: 12,
     alignItems: 'center',
   },
@@ -933,16 +996,35 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.primaryDark,
   },
+  dialogActionBtns: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 6,
+  },
+  dialogCancelBtn: {
+    flex: 1,
+    backgroundColor: '#F3F6F2',
+    borderWidth: 1,
+    borderColor: '#E6EBE4',
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  dialogCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.inkSecondary,
+  },
   confirmLogBtn: {
+    flex: 1,
     backgroundColor: Colors.primary,
     paddingVertical: 12,
     borderRadius: 14,
     alignItems: 'center',
-    marginTop: 6,
   },
   confirmLogBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
   },
 });

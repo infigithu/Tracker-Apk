@@ -86,6 +86,18 @@ export const MealsTab: React.FC<MealsTabProps> = ({
     );
   };
 
+  const changeQuantity = (foodId: number, delta: number) => {
+    setDraftItems(prev =>
+      prev.map(i => {
+        if (i.foodId === foodId) {
+          const newQ = Math.max(0.25, Math.round((i.quantity + delta) * 100) / 100);
+          return { ...i, quantity: newQ };
+        }
+        return i;
+      })
+    );
+  };
+
   const handleSave = async () => {
     if (!draftName.trim()) {
       Alert.alert('Meal Name Required', 'Please enter a name for this meal combo.');
@@ -249,17 +261,61 @@ export const MealsTab: React.FC<MealsTabProps> = ({
             style={styles.modalContainer}
           >
             <View style={styles.modalCard}>
+              {/* Fixed Modal Header */}
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>{draftId ? 'Edit Meal' : 'Create Meal'}</Text>
-                <Pressable onPress={() => setModalVisible(false)} style={styles.closeBtn}>
-                  <Ionicons name="close" size={24} color={Colors.ink} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.modalTitle}>{draftId ? 'Edit Meal Combo' : 'Create Meal Combo'}</Text>
+                  <Text style={styles.modalHeaderSub} numberOfLines={1}>Combine foods into a one-tap meal</Text>
+                </View>
+                <Pressable onPress={() => setModalVisible(false)} style={styles.closeBtn} hitSlop={8}>
+                  <Ionicons name="close" size={20} color={Colors.ink} />
                 </Pressable>
               </View>
 
-              <ScrollView
-                contentContainerStyle={[styles.formScroll, { paddingBottom: 35 + insets.bottom }]}
-                keyboardShouldPersistTaps="handled"
-              >
+              {/* Calculated Nutrition Summary / Meter - AT THE TOP */}
+              <View style={styles.topNutritionCard}>
+                <View style={styles.macroMetersRow}>
+                  <View style={[styles.macroPill, { backgroundColor: Colors.proteinLight, borderColor: '#BFE7CF' }]}>
+                    <Text style={[styles.macroPillLabel, { color: Colors.primaryDark }]}>Protein</Text>
+                    <Text style={[styles.macroPillVal, { color: Colors.primaryDark }]}>
+                      {Math.round(draftTotals.protein * 10) / 10}g
+                    </Text>
+                  </View>
+
+                  <View style={[styles.macroPill, { backgroundColor: Colors.caloriesLight, borderColor: '#FED7AA' }]}>
+                    <Text style={[styles.macroPillLabel, { color: Colors.caloriesDark }]}>Calories</Text>
+                    <Text style={[styles.macroPillVal, { color: Colors.caloriesDark }]}>
+                      {Math.round(draftTotals.calories)} kcal
+                    </Text>
+                  </View>
+
+                  <View style={[styles.macroPill, { backgroundColor: Colors.carbsLight, borderColor: '#BFDBFE' }]}>
+                    <Text style={[styles.macroPillLabel, { color: Colors.carbs }]}>Carbs</Text>
+                    <Text style={[styles.macroPillVal, { color: Colors.carbs }]}>
+                      {Math.round(draftTotals.carbs * 10) / 10}g
+                    </Text>
+                  </View>
+
+                  <View style={[styles.macroPill, { backgroundColor: Colors.fatLight, borderColor: '#DDD6FE' }]}>
+                    <Text style={[styles.macroPillLabel, { color: Colors.fat }]}>Fat</Text>
+                    <Text style={[styles.macroPillVal, { color: Colors.fat }]}>
+                      {Math.round(draftTotals.fat * 10) / 10}g
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.selectedCountBar}>
+                  <Ionicons name="checkmark-circle-outline" size={14} color={Colors.primaryDark} />
+                  <Text style={styles.selectedCountText}>
+                    {draftItems.length === 0
+                      ? 'No items selected yet. Tap foods below to add.'
+                      : `${draftItems.length} food item${draftItems.length > 1 ? 's' : ''} selected`}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Meal Name & Food Filter Inputs */}
+              <View style={styles.inputsSection}>
                 <Text style={styles.inputLabel}>Meal Combo Name</Text>
                 <TextInput
                   value={draftName}
@@ -270,83 +326,125 @@ export const MealsTab: React.FC<MealsTabProps> = ({
                 />
 
                 <Text style={styles.inputLabel}>Select Foods from Library</Text>
-                <TextInput
-                  value={foodSearch}
-                  onChangeText={setFoodSearch}
-                  placeholder="Filter foods..."
-                  placeholderTextColor="#9CA39A"
-                  style={[styles.input, { marginBottom: 8 }]}
-                />
+                <View style={styles.searchBarWrap}>
+                  <Ionicons name="search-outline" size={16} color="#94A3B8" />
+                  <TextInput
+                    value={foodSearch}
+                    onChangeText={setFoodSearch}
+                    placeholder="Search foods to include..."
+                    placeholderTextColor="#9CA39A"
+                    style={styles.searchInput}
+                  />
+                  {foodSearch.length > 0 && (
+                    <Pressable onPress={() => setFoodSearch('')} hitSlop={6}>
+                      <Ionicons name="close-circle" size={16} color="#94A3B8" />
+                    </Pressable>
+                  )}
+                </View>
+              </View>
 
-                <View style={styles.foodPickerContainer}>
-                  {foods
-                    .filter(f => f.name.toLowerCase().includes(foodSearch.toLowerCase()))
-                    .map(f => {
-                      const selectedItem = draftItems.find(i => i.foodId === f.id);
-                      return (
-                        <View key={f.id} style={styles.pickerRow}>
-                          <Pressable
-                            style={[styles.checkbox, selectedItem && styles.checkboxActive]}
-                            onPress={() => toggleFoodItem(f)}
-                          >
-                            {selectedItem && <Ionicons name="checkmark" size={14} color="#FFF" />}
-                          </Pressable>
+              {/* Scrollable Food Library Picker */}
+              <ScrollView
+                style={styles.foodPickerScroll}
+                contentContainerStyle={styles.foodPickerContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={true}
+              >
+                {foods
+                  .filter(f => f.name.toLowerCase().includes(foodSearch.toLowerCase()))
+                  .map(f => {
+                    const selectedItem = draftItems.find(i => i.foodId === f.id);
+                    return (
+                      <View
+                        key={f.id}
+                        style={[
+                          styles.pickerRow,
+                          selectedItem && styles.pickerRowSelected,
+                        ]}
+                      >
+                        <Pressable
+                          style={[styles.checkbox, selectedItem && styles.checkboxActive]}
+                          onPress={() => toggleFoodItem(f)}
+                          hitSlop={6}
+                        >
+                          {selectedItem && <Ionicons name="checkmark" size={14} color="#FFF" />}
+                        </Pressable>
 
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.pickerFoodName}>{f.name}</Text>
-                            <Text style={styles.pickerFoodSub}>
-                              {f.protein}g protein · {f.calories} kcal per {f.serving}
-                            </Text>
+                        <Pressable
+                          style={styles.pickerFoodInfo}
+                          onPress={() => toggleFoodItem(f)}
+                        >
+                          <Text style={styles.pickerFoodName} numberOfLines={1}>{f.name}</Text>
+                          <Text style={styles.pickerFoodSub} numberOfLines={1}>
+                            {f.protein}g protein · {f.calories} kcal per {f.serving}
+                          </Text>
+                        </Pressable>
+
+                        {selectedItem && (
+                          <View style={styles.qtyControlWrap}>
+                            <Pressable
+                              style={styles.stepperMiniBtn}
+                              onPress={() => changeQuantity(f.id, -0.25)}
+                              hitSlop={6}
+                            >
+                              <Ionicons name="remove" size={13} color={Colors.ink} />
+                            </Pressable>
+                            <TextInput
+                              value={String(selectedItem.quantity)}
+                              onChangeText={v => updateQuantity(f.id, v)}
+                              keyboardType="decimal-pad"
+                              style={styles.qtyInput}
+                            />
+                            <Pressable
+                              style={styles.stepperMiniBtn}
+                              onPress={() => changeQuantity(f.id, 0.25)}
+                              hitSlop={6}
+                            >
+                              <Ionicons name="add" size={13} color={Colors.ink} />
+                            </Pressable>
                           </View>
+                        )}
+                      </View>
+                    );
+                  })}
+              </ScrollView>
 
-                          {selectedItem && (
-                            <View style={styles.qtyContainer}>
-                              <Text style={styles.qtyLabel}>Qty:</Text>
-                              <TextInput
-                                value={String(selectedItem.quantity)}
-                                onChangeText={v => updateQuantity(f.id, v)}
-                                keyboardType="decimal-pad"
-                                style={styles.qtyInput}
-                              />
-                            </View>
-                          )}
-                        </View>
-                      );
-                    })}
-                </View>
-
-                {/* Draft Totals */}
-                <View style={styles.draftTotalsCard}>
-                  <Text style={styles.draftTotalsTitle}>
-                    {Math.round(draftTotals.protein * 10) / 10}g Protein · {Math.round(draftTotals.calories)} kcal
-                  </Text>
-                  <Text style={styles.draftTotalsSub}>
-                    Calculated across {draftItems.length} selected items
-                  </Text>
-                </View>
-
+              {/* Fixed Bottom Save Action */}
+              <View style={[styles.bottomSaveSection, { paddingBottom: Math.max(insets.bottom, 14) }]}>
                 <Pressable style={styles.saveSubmitBtn} onPress={handleSave}>
                   <Text style={styles.saveSubmitBtnText}>Save Meal Template</Text>
                 </Pressable>
-              </ScrollView>
+              </View>
             </View>
           </KeyboardAvoidingView>
         </View>
       </Modal>
 
-      {/* Log Meal Slot Modal */}
+      {/* Log Meal Slot Modal (Polished popup) */}
       <Modal visible={!!logMealTarget} transparent animationType="fade" onRequestClose={() => setLogMealTarget(null)}>
-        <View style={styles.modalBackdrop}>
+        <View style={styles.popupBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setLogMealTarget(null)} />
           <View style={styles.slotCard}>
-            <Text style={styles.slotTitle}>Log "{logMealTarget?.name}"</Text>
-            <Text style={styles.slotSub}>Choose which meal slot to log this under:</Text>
+            <View style={styles.popupHeader}>
+              <View style={styles.popupHeaderIcon}>
+                <Ionicons name="restaurant" size={18} color={Colors.primary} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.slotTitle} numberOfLines={1}>Log to Today</Text>
+                <Text style={styles.slotSub} numberOfLines={1}>"{logMealTarget?.name}"</Text>
+              </View>
+              <Pressable onPress={() => setLogMealTarget(null)} hitSlop={8} style={styles.popupCloseBtn}>
+                <Ionicons name="close" size={18} color={Colors.inkSecondary} />
+              </Pressable>
+            </View>
 
+            <Text style={styles.slotSectionLabel}>Choose Meal Category</Text>
             <View style={styles.slotRow}>
               {[
-                { id: 'breakfast', label: 'Breakfast' },
-                { id: 'lunch', label: 'Lunch' },
-                { id: 'dinner', label: 'Dinner' },
-                { id: 'snack', label: 'Snack' },
+                { id: 'breakfast', label: 'Breakfast', icon: 'sunny-outline' },
+                { id: 'lunch', label: 'Lunch', icon: 'restaurant-outline' },
+                { id: 'dinner', label: 'Dinner', icon: 'moon-outline' },
+                { id: 'snack', label: 'Snack', icon: 'cafe-outline' },
               ].map(m => (
                 <Pressable
                   key={m.id}
@@ -356,6 +454,11 @@ export const MealsTab: React.FC<MealsTabProps> = ({
                     chosenMealType === m.id && styles.slotBtnActive,
                   ]}
                 >
+                  <Ionicons
+                    name={m.icon as any}
+                    size={16}
+                    color={chosenMealType === m.id ? Colors.primaryDark : Colors.muted}
+                  />
                   <Text
                     style={[
                       styles.slotBtnText,
@@ -560,21 +663,22 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     width: '100%',
-    maxHeight: '92%',
+    height: '92%',
   },
   modalCard: {
+    flex: 1,
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    paddingTop: 20,
-    paddingBottom: 28,
+    paddingTop: 18,
+    ...Shadows.floating,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 22,
-    paddingBottom: 14,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#EEF2EC',
   },
@@ -582,6 +686,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: Colors.ink,
+    letterSpacing: -0.3,
+  },
+  modalHeaderSub: {
+    fontSize: 11,
+    color: Colors.muted,
+    marginTop: 1,
   },
   closeBtn: {
     width: 34,
@@ -591,16 +701,61 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  formScroll: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+  topNutritionCard: {
+    backgroundColor: '#F8FAF8',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEF2EC',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 8,
   },
-  inputLabel: {
-    fontSize: 12,
+  macroMetersRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  macroPill: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  macroPillLabel: {
+    fontSize: 10,
     fontWeight: '700',
-    color: Colors.ink,
-    marginTop: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  macroPillVal: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  selectedCountBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 2,
+  },
+  selectedCountText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.inkSecondary,
+  },
+  inputsSection: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 6,
+    gap: 4,
+  },
+  inputLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.inkSecondary,
+    marginTop: 4,
   },
   input: {
     backgroundColor: '#F8FAF8',
@@ -608,26 +763,49 @@ const styles = StyleSheet.create({
     borderColor: '#E6EBE4',
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
+    paddingVertical: 9,
+    fontSize: 13,
     color: Colors.ink,
   },
-  foodPickerContainer: {
-    maxHeight: 220,
+  searchBarWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAF8',
     borderWidth: 1,
     borderColor: '#E6EBE4',
-    borderRadius: 14,
-    padding: 10,
-    backgroundColor: '#F8FAF8',
-    marginBottom: 8,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: Colors.ink,
+    padding: 0,
+  },
+  foodPickerScroll: {
+    flex: 1,
+    paddingHorizontal: 18,
+  },
+  foodPickerContent: {
+    paddingVertical: 6,
+    gap: 6,
   },
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EEF2EC',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     gap: 10,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEF2EC',
+  },
+  pickerRowSelected: {
+    backgroundColor: '#F3FAF5',
+    borderColor: '#BEE3CB',
   },
   checkbox: {
     width: 22,
@@ -642,6 +820,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
+  pickerFoodInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
   pickerFoodName: {
     fontSize: 13,
     fontWeight: '700',
@@ -650,76 +832,110 @@ const styles = StyleSheet.create({
   pickerFoodSub: {
     fontSize: 10,
     color: Colors.muted,
+    marginTop: 2,
   },
-  qtyContainer: {
+  qtyControlWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#D7E2D9',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
   },
-  qtyLabel: {
-    fontSize: 11,
-    color: Colors.muted,
+  stepperMiniBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: '#F3F6F2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   qtyInput: {
-    width: 48,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    backgroundColor: '#FFF',
-    fontSize: 13,
+    width: 38,
+    paddingVertical: 2,
+    paddingHorizontal: 2,
+    fontSize: 12,
     textAlign: 'center',
-    fontWeight: '700',
-  },
-  draftTotalsCard: {
-    backgroundColor: '#F0FBF5',
-    padding: 12,
-    borderRadius: 14,
-    alignItems: 'center',
-    marginVertical: 4,
-  },
-  draftTotalsTitle: {
-    fontSize: 14,
     fontWeight: '800',
-    color: Colors.primaryDark,
+    color: Colors.ink,
   },
-  draftTotalsSub: {
-    fontSize: 11,
-    color: Colors.muted,
-    marginTop: 2,
+  bottomSaveSection: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#EEF2EC',
+    backgroundColor: '#FFFFFF',
   },
   saveSubmitBtn: {
     backgroundColor: Colors.primary,
-    paddingVertical: 14,
+    paddingVertical: 13,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 10,
+    ...Shadows.glow(Colors.primary),
   },
   saveSubmitBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
   },
+  popupBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 18, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
   slotCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 22,
-    width: '90%',
+    width: '100%',
     maxWidth: 360,
-    alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: '#E6EAE4',
     ...Shadows.floating,
     gap: 12,
+  },
+  popupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  popupHeaderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  popupCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#F3F5F1',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   slotTitle: {
     fontSize: 17,
     fontWeight: '800',
     color: Colors.ink,
+    letterSpacing: -0.3,
   },
   slotSub: {
     fontSize: 12,
     color: Colors.muted,
+  },
+  slotSectionLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.inkSecondary,
+    marginTop: 2,
   },
   slotRow: {
     flexDirection: 'row',
@@ -728,9 +944,12 @@ const styles = StyleSheet.create({
   slotBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: 4,
+    borderRadius: 12,
     backgroundColor: '#F8FAF8',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
     borderWidth: 1,
     borderColor: '#E6EBE4',
   },
@@ -750,11 +969,13 @@ const styles = StyleSheet.create({
   slotActionBtns: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 8,
+    marginTop: 6,
   },
   slotCancel: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F6F2',
+    borderWidth: 1,
+    borderColor: '#E6EAE4',
     paddingVertical: 12,
     borderRadius: 14,
     alignItems: 'center',
@@ -762,7 +983,7 @@ const styles = StyleSheet.create({
   slotCancelText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#64748B',
+    color: Colors.inkSecondary,
   },
   slotConfirm: {
     flex: 1,

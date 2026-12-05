@@ -126,19 +126,46 @@ export const WaterArcGauge: React.FC<WaterArcGaugeProps> = ({
   size = 230,
 }) => {
   const safeGoal = Math.max(1, goal);
-  const pct = Math.min(1.5, Math.max(0, consumed / safeGoal));
+  const fraction = Math.min(1, Math.max(0, consumed / safeGoal));
   const pctDisplay = Math.round((consumed / safeGoal) * 100);
 
-  const strokeWidth = 18;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  // 270 degree arc (sweep 75% of full circle)
-  const arcLength = circumference * 0.75;
-  const strokeDashoffset = arcLength - Math.min(1, pct) * arcLength;
+  const strokeWidth = 16;
+  const padding = strokeWidth / 2 + 4;
+  const radius = (size - 2 * padding) / 2;
+  const cx = size / 2;
+  const cy = radius + padding;
+
+  // Arc angles: 135deg (bottom-left) clockwise to 405deg (bottom-right)
+  const startAngle = 135;
+  const sweepAngle = 270;
+  const endAngle = startAngle + sweepAngle;
+
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+
+  const startX = cx + radius * Math.cos(toRad(startAngle));
+  const startY = cy + radius * Math.sin(toRad(startAngle));
+  const endX = cx + radius * Math.cos(toRad(endAngle));
+  const endY = cy + radius * Math.sin(toRad(endAngle));
+
+  // Background track path (270 degrees sweep)
+  const bgPath = `M ${startX.toFixed(2)} ${startY.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 1 1 ${endX.toFixed(2)} ${endY.toFixed(2)}`;
+
+  // Progress fill path
+  let progPath = '';
+  if (fraction > 0.005) {
+    const curAngle = startAngle + fraction * sweepAngle;
+    const curX = cx + radius * Math.cos(toRad(curAngle));
+    const curY = cy + radius * Math.sin(toRad(curAngle));
+    const largeArc = fraction * sweepAngle > 180 ? 1 : 0;
+    progPath = `M ${startX.toFixed(2)} ${startY.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 ${largeArc} 1 ${curX.toFixed(2)} ${curY.toFixed(2)}`;
+  }
+
+  // Exact height containing the arc without clipping
+  const svgHeight = Math.ceil(cy + 0.7071 * radius + padding);
 
   return (
-    <View style={[styles.waterGaugeWrap, { width: size, height: size * 0.88 }]}>
-      <Svg width={size} height={size} style={{ transform: [{ rotate: '135deg' }] }}>
+    <View style={[styles.waterGaugeWrap, { width: size, height: svgHeight }]}>
+      <Svg width={size} height={svgHeight} viewBox={`0 0 ${size} ${svgHeight}`}>
         <Defs>
           <LinearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#38BDF8" />
@@ -147,32 +174,27 @@ export const WaterArcGauge: React.FC<WaterArcGaugeProps> = ({
         </Defs>
 
         {/* Background track */}
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
+        <Path
+          d={bgPath}
           stroke="#E0F2FE"
           strokeWidth={strokeWidth}
-          strokeDasharray={`${arcLength} ${circumference}`}
           strokeLinecap="round"
           fill="none"
         />
 
         {/* Progress Fill */}
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke="url(#waterGrad)"
-          strokeWidth={strokeWidth}
-          strokeDasharray={`${arcLength} ${circumference}`}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-          fill="none"
-        />
+        {progPath.length > 0 && (
+          <Path
+            d={progPath}
+            stroke="url(#waterGrad)"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
       </Svg>
 
-      <View style={styles.waterCenterOverlay}>
+      <View style={[styles.waterCenterOverlay, { top: Math.round(cy - 48) }]}>
         <Text style={styles.waterPct}>{pctDisplay}%</Text>
         <Text style={styles.waterPctSub}>Completed</Text>
         <View style={styles.waterHydrationBadge}>

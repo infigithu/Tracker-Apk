@@ -138,13 +138,11 @@ export const WaterTrackerTab: React.FC<WaterTrackerTabProps> = ({
             </Text>
           </View>
           <View style={styles.divider} />
-          <View style={styles.statBox}>
+          <View style={[styles.statBox, styles.statBoxStatus]}>
             <Text style={styles.statLabel}>Status</Text>
             <Text
-              style={styles.statValue}
+              style={styles.statValueStatus}
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
             >
               {getHydrationEmoji()} {getHydrationStatus()}
             </Text>
@@ -255,16 +253,31 @@ export const WaterTrackerTab: React.FC<WaterTrackerTabProps> = ({
       {/* Custom Amount Modal */}
       <Modal visible={customModal} transparent animationType="fade" onRequestClose={() => setCustomModal(false)}>
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCustomModal(false)} />
           <View style={styles.simpleModalCard}>
-            <Text style={styles.simpleModalTitle}>Log Custom Water</Text>
-            <Text style={styles.simpleModalSub}>Enter exact amount in milliliters (ml)</Text>
+            <View style={styles.popupHeader}>
+              <View style={styles.popupHeaderIcon}>
+                <Ionicons name="water" size={18} color="#0284C7" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.simpleModalTitle} numberOfLines={1}>Log Custom Water</Text>
+                <Text style={styles.simpleModalSub} numberOfLines={1}>Enter exact amount in milliliters (ml)</Text>
+              </View>
+              <Pressable onPress={() => setCustomModal(false)} hitSlop={8} style={styles.popupCloseBtn}>
+                <Ionicons name="close" size={18} color={Colors.inkSecondary} />
+              </Pressable>
+            </View>
+
             <TextInput
               value={customAmount}
               onChangeText={setCustomAmount}
               keyboardType="numeric"
+              placeholder="e.g. 350"
+              placeholderTextColor="#94A3B8"
               style={styles.simpleInput}
               autoFocus
             />
+
             <View style={styles.modalBtnsRow}>
               <Pressable style={styles.cancelBtn} onPress={() => setCustomModal(false)}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
@@ -280,16 +293,31 @@ export const WaterTrackerTab: React.FC<WaterTrackerTabProps> = ({
       {/* Daily Goal Modal */}
       <Modal visible={goalModal} transparent animationType="fade" onRequestClose={() => setGoalModal(false)}>
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setGoalModal(false)} />
           <View style={styles.simpleModalCard}>
-            <Text style={styles.simpleModalTitle}>Daily Water Goal</Text>
-            <Text style={styles.simpleModalSub}>Standard recommendation: 2000 - 3500 ml</Text>
+            <View style={styles.popupHeader}>
+              <View style={styles.popupHeaderIcon}>
+                <Ionicons name="flag" size={18} color="#0284C7" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.simpleModalTitle} numberOfLines={1}>Daily Water Goal</Text>
+                <Text style={styles.simpleModalSub} numberOfLines={1}>Standard recommendation: 2000 - 3500 ml</Text>
+              </View>
+              <Pressable onPress={() => setGoalModal(false)} hitSlop={8} style={styles.popupCloseBtn}>
+                <Ionicons name="close" size={18} color={Colors.inkSecondary} />
+              </Pressable>
+            </View>
+
             <TextInput
               value={goalAmount}
               onChangeText={setGoalAmount}
               keyboardType="numeric"
+              placeholder="e.g. 2500"
+              placeholderTextColor="#94A3B8"
               style={styles.simpleInput}
               autoFocus
             />
+
             <View style={styles.modalBtnsRow}>
               <Pressable style={styles.cancelBtn} onPress={() => setGoalModal(false)}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
@@ -368,6 +396,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
+  statBoxStatus: {
+    flex: 1.35,
+  },
   statLabel: {
     fontSize: 11,
     color: '#64748B',
@@ -375,6 +406,11 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 14,
+    fontWeight: '800',
+    color: Colors.ink,
+  },
+  statValueStatus: {
+    fontSize: 13,
     fontWeight: '800',
     color: Colors.ink,
   },
@@ -554,50 +590,76 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 18, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
   },
   simpleModalCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 24,
+    padding: 22,
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 360,
+    borderWidth: 1,
+    borderColor: '#E6EAE4',
     ...Shadows.floating,
+    gap: 12,
+  },
+  popupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 2,
+  },
+  popupHeaderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#E0F2FE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  popupCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#F3F5F1',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   simpleModalTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
     color: Colors.ink,
+    letterSpacing: -0.3,
   },
   simpleModalSub: {
     fontSize: 12,
     color: Colors.muted,
-    marginTop: 4,
-    marginBottom: 16,
   },
   simpleInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F8FAF8',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#E6EBE4',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.ink,
     textAlign: 'center',
-    marginBottom: 20,
   },
   modalBtnsRow: {
     flexDirection: 'row',
     gap: 10,
+    marginTop: 4,
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F3F6F2',
+    borderWidth: 1,
+    borderColor: '#E6EBE4',
     paddingVertical: 12,
     borderRadius: 14,
     alignItems: 'center',
@@ -605,7 +667,7 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#64748B',
+    color: Colors.inkSecondary,
   },
   confirmBtn: {
     flex: 1,
